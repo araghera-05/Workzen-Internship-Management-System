@@ -1,42 +1,75 @@
-function RecentReports({ reports }) {
+import { Link } from "react-router-dom";
+import { FaArrowRight, FaFileAlt } from "react-icons/fa";
+import { formatDisplayDate } from "../../utils/dateUtils";
+import { Badge, Card, EmptyState } from "../ui";
 
-  const recentReports = [...reports]
-    .reverse()
-    .slice(0, 5);
+/**
+ * Displays up to 5 recent weekly reports returned by GET /api/reports.
+ */
+function RecentReports({ reports = [], role = "Intern" }) {
+  const recentReports = reports.slice(0, 5);
+
+  const emptyDescription =
+    role === "Mentor"
+      ? "Intern weekly progress reports will appear here after submission."
+      : "Weekly progress reports will appear here after submission.";
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-
-      <h2 className="text-xl font-semibold mb-4">
-        Recent Reports
-      </h2>
-
+    <Card
+      title="Recent Weekly Reports"
+      description={
+        role === "Mentor"
+          ? "Submitted weekly progress summaries"
+          : "Your latest weekly report submissions"
+      }
+      headerAction={
+        <Link
+          to="/reports"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--brand-primary)] hover:text-[var(--brand-hover)]"
+        >
+          <span>View all</span>
+          <FaArrowRight size={11} />
+        </Link>
+      }
+    >
       {recentReports.length === 0 ? (
-        <p className="text-gray-500">
-          No Reports Submitted
-        </p>
+        <EmptyState
+          icon={<FaFileAlt size={18} />}
+          title="No reports listed"
+          description={emptyDescription}
+          className="py-8"
+        />
       ) : (
-        <div className="space-y-3">
-
-          {recentReports.map((report, index) => (
-            <div
-              key={index}
-              className="border-b pb-2"
+        <ul className="divide-y divide-[var(--border-subtle)]">
+          {recentReports.map((report) => (
+            <li
+              key={report.id}
+              className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
             >
-              <p className="font-medium">
-                {report.title}
-              </p>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                  {report.title}
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  {role === "Mentor" && report.intern_name
+                    ? `${report.intern_name} • `
+                    : ""}
+                  {report.submission_date
+                    ? `Submitted ${formatDisplayDate(report.submission_date)}`
+                    : "Submitted"}
+                </p>
+              </div>
 
-              <span className="text-gray-500 text-sm">
-                {report.week}
-              </span>
-            </div>
+              {report.week && (
+                <Badge variant="violet" className="w-fit shrink-0">
+                  {report.week}
+                </Badge>
+              )}
+            </li>
           ))}
-
-        </div>
+        </ul>
       )}
-
-    </div>
+    </Card>
   );
 }
 

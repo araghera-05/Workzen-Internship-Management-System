@@ -25,6 +25,8 @@ const feedbackRoutes =
 require("./routes/feedbackRoutes");
 
 const userRoutes = require("./routes/userRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
+const attritionRoutes = require("./routes/attritionRoutes");
 
 const authMiddleware = require("./middleware/authMiddleware");
 
@@ -52,6 +54,8 @@ app.use(
   "/api/users",
   userRoutes
 );
+app.use("/api/analytics", analyticsRoutes);
+app.use("/api/attrition", attritionRoutes);
 
 
 app.get(

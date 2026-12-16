@@ -1,104 +1,75 @@
+import { FaCalendarCheck } from "react-icons/fa";
+import { Button, Card, EmptyState } from "../ui";
 import AttendanceRow from "./AttendanceRow";
 
+/**
+ * Responsive attendance history table with role-aware columns and empty states.
+ */
 function AttendanceTable({
   attendance,
-  deleteAttendance,
+  role,
+  onDelete,
+  onMarkNew = null,
 }) {
-  const role =
-    localStorage.getItem("role");
-
   return (
-    <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
-
-      <div className="px-8 py-6 border-b bg-gradient-to-r from-blue-50 to-indigo-50">
-        <h2 className="text-2xl font-bold text-gray-800">
-          Attendance Records
-        </h2>
-
-        <p className="text-sm text-gray-500 mt-1">
-          Track daily attendance and work hours
-        </p>
-      </div>
-
-      <div className="overflow-x-auto">
-
-        <table className="w-full">
-
-          <thead>
-            <tr className="bg-gray-50">
-
-              {role === "Mentor" && (
-                <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">
-                  Intern
-                </th>
-              )}
-
-              <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">
-                Date
-              </th>
-
-              <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">
-                Check In
-              </th>
-
-              <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">
-                Check Out
-              </th>
-
-              <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">
-                Status
-              </th>
-
-              {role === "Mentor" && (
-                <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">
-                  Actions
-                </th>
-              )}
-            </tr>
-          </thead>
-
-          <tbody>
-
-            {attendance.length === 0 ? (
+    <Card
+      title="Attendance History"
+      description={
+        role === "Mentor"
+          ? "Daily intern attendance logs, check-in/out times, and statuses"
+          : "Your recorded attendance entries and work timings"
+      }
+      padding="none"
+    >
+      {attendance.length === 0 ? (
+        <div className="p-6">
+          <EmptyState
+            icon={<FaCalendarCheck size={20} />}
+            title="No attendance records"
+            description={
+              role === "Mentor"
+                ? "No attendance logs match your filters, or none have been recorded yet."
+                : "Attendance records marked by your mentor will appear here."
+            }
+            action={
+              role === "Mentor" && onMarkNew ? (
+                <Button variant="primary" size="small" onClick={onMarkNew}>
+                  Mark Attendance
+                </Button>
+              ) : null
+            }
+          />
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               <tr>
-                <td
-                  colSpan={role === "Mentor" ? 6 : 5}
-                  className="text-center py-16"
-                >
-                  <div className="flex flex-col items-center">
-                    <div className="text-5xl mb-3">
-                      📅
-                    </div>
-
-                    <h3 className="text-lg font-semibold text-gray-700">
-                      No Attendance Records
-                    </h3>
-
-                    <p className="text-gray-500 mt-1">
-                      Attendance data will appear here
-                    </p>
-                  </div>
-                </td>
+                {role === "Mentor" && <th className="px-5 py-3.5">Intern</th>}
+                <th className="px-5 py-3.5">Date</th>
+                <th className="px-5 py-3.5">Check In</th>
+                <th className="px-5 py-3.5">Check Out</th>
+                <th className="px-5 py-3.5">Logged Span</th>
+                <th className="px-5 py-3.5">Status</th>
+                {role === "Mentor" && (
+                  <th className="px-5 py-3.5 text-right">Actions</th>
+                )}
               </tr>
-            ) : (
-              attendance.map((record) => (
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)]">
+              {attendance.map((record) => (
                 <AttendanceRow
                   key={record.id}
                   record={record}
-                  deleteAttendance={
-                    deleteAttendance
-                  }
+                  role={role}
+                  onDelete={onDelete}
                 />
-              ))
-            )}
-
-          </tbody>
-
-        </table>
-
-      </div>
-
-    </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }
 

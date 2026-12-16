@@ -1,108 +1,80 @@
+import { FaFileAlt } from "react-icons/fa";
+import { Button, Card, EmptyState } from "../ui";
 import ReportRow from "./ReportRow";
 
+/**
+ * Responsive weekly reports history table.
+ */
 function ReportTable({
   reports,
-  deleteReport,
-  editReport,
+  role,
+  onView,
+  onEdit,
+  onDelete,
+  onCreateNew = null,
 }) {
-
-  const role =
-  JSON.parse(
-    localStorage.getItem("user")
-  )?.role;
-  
-  return (    
-    <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
-
-      <div className="px-8 py-6 border-b bg-gradient-to-r from-blue-50 to-indigo-50">
-        <h2 className="text-2xl font-bold text-gray-800">
-          Submitted Reports
-        </h2>
-
-        <p className="text-sm text-gray-500 mt-1">
-          Weekly progress reports submitted by interns
-        </p>
-      </div>
-
-      <div className="overflow-x-auto">
-
-        <table className="w-full">
-
-          <thead>
-            <tr className="bg-gray-50">
-
-              <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase">
-                Title
-              </th>
-
-              <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase">
-                Week
-              </th>
-
-              <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase">
-                Completed Tasks
-              </th>
-
-              <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase">
-                Next Week Plans
-              </th>
-
-              <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase">
-                Date
-              </th>
-
-              {role === "Intern" && (
-  <th className="px-8 py-4 text-left text-sm font-semibold text-gray-600 uppercase">
-    Actions
-  </th>
-)}
-
-            </tr>
-          </thead>
-
-          <tbody>
-
-            {reports.length === 0 ? (
+  return (
+    <Card
+      title="Report History"
+      description={
+        role === "Intern"
+          ? "Submitted weekly progress summaries and upcoming plans"
+          : "Weekly progress reports submitted by interns"
+      }
+      padding="none"
+    >
+      {reports.length === 0 ? (
+        <div className="p-6">
+          <EmptyState
+            icon={<FaFileAlt size={20} />}
+            title="No reports found"
+            description={
+              role === "Intern"
+                ? "Submit your first weekly internship report or clear active filters."
+                : "No intern weekly reports match your active filters."
+            }
+            action={
+              role === "Intern" && onCreateNew ? (
+                <Button variant="primary" size="small" onClick={onCreateNew}>
+                  Submit Report
+                </Button>
+              ) : null
+            }
+          />
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               <tr>
-                <td
-                  colSpan={role === "Intern" ? 6 : 5}
-                  className="text-center py-16"
-                >
-                  <div className="flex flex-col items-center">
-
-                    <div className="text-5xl mb-3">
-                      📄
-                    </div>
-
-                    <h3 className="text-lg font-semibold text-gray-700">
-                      No Reports Submitted
-                    </h3>
-
-                    <p className="text-gray-500">
-                      Weekly reports will appear here
-                    </p>
-
-                  </div>
-                </td>
+                {role === "Mentor" && (
+                  <th className="px-5 py-3.5">Intern</th>
+                )}
+                <th className="px-5 py-3.5">Title</th>
+                <th className="px-5 py-3.5">Week</th>
+                <th className="px-5 py-3.5">Completed Tasks</th>
+                <th className="px-5 py-3.5">Next Week Plans</th>
+                <th className="px-5 py-3.5">Submitted On</th>
+                <th className="px-5 py-3.5">Status</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
-            ) : (
-              reports.map((report) => (
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)]">
+              {reports.map((report) => (
                 <ReportRow
                   key={report.id}
                   report={report}
-                  deleteReport={deleteReport}
-                  editReport={editReport}
+                  role={role}
+                  onView={onView}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
                 />
-              ))
-            )}
-
-          </tbody>
-
-        </table>
-
-      </div>
-
-    </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }
 

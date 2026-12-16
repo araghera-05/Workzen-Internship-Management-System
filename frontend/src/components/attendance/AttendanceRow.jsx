@@ -1,92 +1,100 @@
-function AttendanceRow({
-  record,
-  deleteAttendance,
-}) {
-  const role =
-    localStorage.getItem("role");
+import { FaTrash } from "react-icons/fa";
+import { formatDisplayDate } from "../../utils/dateUtils";
+import { Badge, Button } from "../ui";
 
-  const handleDelete = () => {
-    const confirmDelete =
-      window.confirm(
-        "Delete attendance record?"
-      );
+const STATUS_VARIANTS = {
+  Present: "success",
+  Absent: "danger",
+  "Half Day": "warning",
+  Leave: "info",
+};
 
-    if (!confirmDelete) return;
+const formatTime = (timeStr) => {
+  if (!timeStr) return "—";
+  return timeStr.slice(0, 5);
+};
 
-    deleteAttendance(record.id);
-  };
+const computeDuration = (checkIn, checkOut) => {
+  if (!checkIn || !checkOut) return "—";
 
-  const getStatusColor = () => {
-    switch (record.status) {
-      case "Present":
-        return "bg-green-100 text-green-700";
+  const [inH, inM] = checkIn.split(":").map(Number);
+  const [outH, outM] = checkOut.split(":").map(Number);
+  if (
+    Number.isNaN(inH) ||
+    Number.isNaN(inM) ||
+    Number.isNaN(outH) ||
+    Number.isNaN(outM)
+  ) {
+    return "—";
+  }
 
-      case "Absent":
-        return "bg-red-100 text-red-700";
+  const diffMinutes = outH * 60 + outM - (inH * 60 + inM);
+  if (diffMinutes < 0) return "—";
 
-      case "Half Day":
-        return "bg-yellow-100 text-yellow-700";
+  const hours = Math.floor(diffMinutes / 60);
+  const mins = diffMinutes % 60;
+  return `${hours}h ${mins}m`;
+};
 
-      case "Leave":
-        return "bg-blue-100 text-blue-700";
-
-      default:
-        return "bg-gray-100 text-gray-700";
-    }
-  };
-
+/**
+ * Single row in the Workzen AttendanceTable.
+ */
+function AttendanceRow({ record, role, onDelete }) {
   return (
-    <tr className="border-b hover:bg-blue-50 transition-all duration-200">
-
+    <tr className="hover:bg-[var(--bg-surface-subtle)]/60 transition-colors">
       {role === "Mentor" && (
-        <td className="px-8 py-5 font-medium text-gray-800">
-          {record.full_name || "-"}
+        <td className="px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-xs font-semibold text-[var(--brand-primary)]">
+              {record.full_name?.charAt(0)?.toUpperCase() || "I"}
+            </span>
+            <span className="font-medium text-[var(--text-primary)]">
+              {record.full_name || "—"}
+            </span>
+          </div>
         </td>
       )}
 
-      <td className="px-8 py-5 text-gray-700">
-        {new Date(
-          record.attendance_date
-        ).toLocaleDateString()}
+      <td className="px-5 py-3.5 tabular-nums text-[var(--text-primary)]">
+        {formatDisplayDate(record.attendance_date, undefined, "—")}
       </td>
 
-      <td className="px-8 py-5 text-gray-700">
-        {record.check_in || "-"}
+      <td className="px-5 py-3.5 tabular-nums text-[var(--text-secondary)]">
+        {formatTime(record.check_in)}
       </td>
 
-      <td className="px-8 py-5 text-gray-700">
-        {record.check_out || "-"}
+      <td className="px-5 py-3.5 tabular-nums text-[var(--text-secondary)]">
+        {formatTime(record.check_out)}
       </td>
 
-      <td className="px-8 py-5">
-        <span
-          className={`px-4 py-2 rounded-full text-xs font-semibold ${getStatusColor()}`}
+      <td className="px-5 py-3.5 tabular-nums text-[var(--text-secondary)]">
+        {computeDuration(record.check_in, record.check_out)}
+      </td>
+
+      <td className="px-5 py-3.5">
+        <Badge
+          variant={STATUS_VARIANTS[record.status] || "neutral"}
+          dot
         >
           {record.status}
-        </span>
+        </Badge>
       </td>
 
       {role === "Mentor" && (
-        <td className="px-8 py-5">
-          <button
-            onClick={handleDelete}
-            className="
-              bg-red-500
-              hover:bg-red-600
-              text-white
-              px-4
-              py-2
-              rounded-xl
-              text-sm
-              font-medium
-              transition
-            "
+        <td className="px-5 py-3.5 text-right">
+          <Button
+            variant="danger"
+            size="small"
+            onClick={() => onDelete(record)}
+            aria-label={`Delete attendance record for ${
+              record.full_name || "intern"
+            }`}
+            title="Delete record"
           >
-            Delete
-          </button>
+            <FaTrash size={12} />
+          </Button>
         </td>
       )}
-
     </tr>
   );
 }

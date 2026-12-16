@@ -1,1 +1,148 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Backgrounds & Surfaces */
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f1f5f9;
+  --bg-sidebar: #ffffff;
+
+  /* Borders */
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Typography */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  /* Brand Primary & Secondary */
+  --brand-primary: #4f46e5;
+  --brand-hover: #4338ca;
+  --brand-soft: #eef2ff;
+  --accent-cyan: #0284c7;
+  --accent-cyan-soft: #e0f2fe;
+
+  /* Semantic Status Colors */
+  --status-success: #15803d;
+  --status-success-soft: #dcfce7;
+  --status-warning: #b45309;
+  --status-warning-soft: #fef3c7;
+  --status-info: #1d4ed8;
+  --status-info-soft: #dbeafe;
+  --status-danger: #b91c1c;
+  --status-danger-soft: #fee2e2;
+  --status-violet: #6d28d9;
+  --status-violet-soft: #ede9fe;
+
+  /* Charts & Toasts */
+  --chart-grid: #e2e8f0;
+  --chart-text: #475569;
+  --toast-bg: #ffffff;
+  --toast-text: #0f172a;
+  --toast-border: #e2e8f0;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Backgrounds & Surfaces */
+  --bg-canvas: #090d16;
+  --bg-surface: #111827;
+  --bg-surface-subtle: #162032;
+  --bg-sidebar: #0d1321;
+
+  /* Borders */
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
+
+  /* Typography */
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  /* Brand Primary & Secondary */
+  --brand-primary: #6366f1;
+  --brand-hover: #818cf8;
+  --brand-soft: rgba(99, 102, 241, 0.15);
+  --accent-cyan: #38bdf8;
+  --accent-cyan-soft: rgba(56, 189, 248, 0.15);
+
+  /* Semantic Status Colors */
+  --status-success: #4ade80;
+  --status-success-soft: rgba(34, 197, 94, 0.15);
+  --status-warning: #fbbf24;
+  --status-warning-soft: rgba(245, 158, 11, 0.15);
+  --status-info: #60a5fa;
+  --status-info-soft: rgba(59, 130, 246, 0.15);
+  --status-danger: #f87171;
+  --status-danger-soft: rgba(239, 68, 68, 0.15);
+  --status-violet: #a78bfa;
+  --status-violet-soft: rgba(139, 92, 246, 0.15);
+
+  /* Charts & Toasts */
+  --chart-grid: #1e293b;
+  --chart-text: #94a3b8;
+  --toast-bg: #111827;
+  --toast-text: #f8fafc;
+  --toast-border: #1e293b;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: var(--text-muted);
+  }
+}
+
+/* Transitional dark-mode compatibility for existing pages prior to component redesign */
+@layer utilities {
+  .dark .bg-gray-100:not([class*="dark:bg-"]) {
+    background-color: var(--bg-canvas);
+  }
+
+  .dark .bg-gray-50:not([class*="dark:bg-"]) {
+    background-color: var(--bg-surface-subtle);
+  }
+
+  .dark .bg-white:not([class*="dark:bg-"]) {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .dark .border:not([class*="dark:border-"]),
+  .dark .border-b:not([class*="dark:border-"]),
+  .dark .border-t:not([class*="dark:border-"]) {
+    border-color: var(--border-subtle);
+  }
+
+  .dark .text-gray-800:not([class*="dark:text-"]),
+  .dark .text-gray-700:not([class*="dark:text-"]) {
+    color: var(--text-primary);
+  }
+
+  .dark .text-gray-600:not([class*="dark:text-"]),
+  .dark .text-gray-500:not([class*="dark:text-"]) {
+    color: var(--text-secondary);
+  }
+}

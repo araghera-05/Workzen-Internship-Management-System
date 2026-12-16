@@ -1,124 +1,106 @@
-function ReportRow({
-  report,
-  deleteReport,
-  editReport,
-}) {
-  const role =
-    JSON.parse(
-      localStorage.getItem("user")
-    )?.role;
+import { FaEdit, FaEye, FaTrash } from "react-icons/fa";
+import { formatDisplayDate } from "../../utils/dateUtils";
+import { Badge, Button } from "../ui";
 
-  const handleDelete = () => {
-    if (
-      window.confirm(
-        `Delete "${report.title}" ?`
-      )
-    ) {
-      deleteReport(report.id);
-    }
-  };
+const extractSections = (description = "") => {
+  const parts = description.split("Next Week Plans:");
+  const completed =
+    parts[0]?.replace("Completed Tasks:", "")?.trim() || "—";
+  const nextPlans = parts[1]?.trim() || "—";
+  return { completed, nextPlans };
+};
+
+/**
+ * Single row in the Workzen ReportTable.
+ */
+function ReportRow({ report, role, onView, onEdit, onDelete }) {
+  const { completed, nextPlans } = extractSections(report.description || "");
 
   return (
-    <tr className="border-b hover:bg-blue-50 transition-all duration-200">
-
-      <td className="px-8 py-5 font-medium text-gray-800">
-        {report.title}
-      </td>
-
-      <td className="px-8 py-5">
-
-        <span
-          className="
-          bg-blue-100
-          text-blue-700
-          px-4
-          py-2
-          rounded-full
-          text-xs
-          font-semibold
-          "
-        >
-          {report.week}
-        </span>
-
-      </td>
-
-      <td className="px-8 py-5 max-w-xs truncate text-gray-700">
-        {
-          report.description
-            ?.split("Next Week Plans:")[0]
-            ?.replace(
-              "Completed Tasks:",
-              ""
-            )
-            ?.trim()
-        }
-      </td>
-
-      <td className="px-8 py-5 max-w-xs truncate text-gray-700">
-        {
-          report.description
-            ?.split("Next Week Plans:")[1]
-            ?.trim()
-        }
-      </td>
-
-      <td className="px-8 py-5 text-gray-700">
-        {
-  report.submission_date
-    ? new Date(
-        report.submission_date
-      ).toLocaleDateString("en-GB")
-    : "-"
-}
-      </td>
-
-      <td className="px-8 py-5">
-
-        {role === "Intern" && (
-          <div className="flex gap-3">
-
-            <button
-              onClick={() =>
-                editReport(report)
-              }
-              className="
-                bg-blue-500
-                hover:bg-blue-600
-                text-white
-                px-4
-                py-2
-                rounded-xl
-                text-sm
-                font-medium
-                transition
-              "
-            >
-              Edit
-            </button>
-
-            <button
-              onClick={handleDelete}
-              className="
-                bg-red-500
-                hover:bg-red-600
-                text-white
-                px-4
-                py-2
-                rounded-xl
-                text-sm
-                font-medium
-                transition
-              "
-            >
-              Delete
-            </button>
-
+    <tr className="hover:bg-[var(--bg-surface-subtle)]/60 transition-colors">
+      {role === "Mentor" && (
+        <td className="px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-xs font-semibold text-[var(--brand-primary)]">
+              {report.intern_name?.charAt(0)?.toUpperCase() || "I"}
+            </span>
+            <span className="font-medium text-[var(--text-primary)]">
+              {report.intern_name || "Intern"}
+            </span>
           </div>
-        )}
+        </td>
+      )}
 
+      <td className="px-5 py-3.5">
+        <button
+          type="button"
+          onClick={() => onView(report)}
+          className="text-left font-medium text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
+        >
+          {report.title}
+        </button>
       </td>
 
+      <td className="px-5 py-3.5">
+        <Badge variant="violet">{report.week}</Badge>
+      </td>
+
+      <td className="px-5 py-3.5 max-w-xs truncate text-[var(--text-secondary)]">
+        {completed}
+      </td>
+
+      <td className="px-5 py-3.5 max-w-xs truncate text-[var(--text-secondary)]">
+        {nextPlans}
+      </td>
+
+      <td className="px-5 py-3.5 tabular-nums text-[var(--text-secondary)]">
+        {formatDisplayDate(report.submission_date, undefined, "—")}
+      </td>
+
+      <td className="px-5 py-3.5">
+        <Badge variant="success" dot>
+          Submitted
+        </Badge>
+      </td>
+
+      <td className="px-5 py-3.5 text-right">
+        <div className="inline-flex items-center justify-end gap-1.5">
+          <Button
+            variant="ghost"
+            size="small"
+            onClick={() => onView(report)}
+            aria-label={`View ${report.title}`}
+            title="View full report"
+          >
+            <FaEye size={13} />
+            <span className="hidden sm:inline">View</span>
+          </Button>
+
+          {role === "Intern" && (
+            <>
+              <Button
+                variant="outline"
+                size="small"
+                onClick={() => onEdit(report)}
+                aria-label={`Edit ${report.title}`}
+                title="Edit report"
+              >
+                <FaEdit size={12} />
+                <span className="hidden sm:inline">Edit</span>
+              </Button>
+              <Button
+                variant="danger"
+                size="small"
+                onClick={() => onDelete(report)}
+                aria-label={`Delete ${report.title}`}
+                title="Delete report"
+              >
+                <FaTrash size={12} />
+              </Button>
+            </>
+          )}
+        </div>
+      </td>
     </tr>
   );
 }

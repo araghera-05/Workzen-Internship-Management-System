@@ -1,148 +1,166 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { getTodayDateString, toDateInputValue } from "../../utils/dateUtils";
+import { Button } from "../ui";
 
-function ReportForm({ addReport, editingReport }) {
-  const [report, setReport] = useState({
-    title: "",
-    week: "",
-    completedTasks: "",
-    nextWeekPlans: "",
-    submission_date: "",
-  });
+const parseReportDescription = (description = "") => {
+  const parts = description.split("Next Week Plans:");
+  const completedTasks =
+    parts[0]?.replace("Completed Tasks:", "")?.trim() || "";
+  const nextWeekPlans = parts[1]?.trim() || "";
+  return { completedTasks, nextWeekPlans };
+};
 
-  useEffect(() => {
+const buildInitialReport = (editingReport) => {
+  const { completedTasks, nextWeekPlans } = parseReportDescription(
+    editingReport?.description || ""
+  );
 
-  if (editingReport) {
+  return {
+    title: editingReport?.title || "",
+    week: editingReport?.week?.replace("Week ", "")?.trim() || "",
+    completedTasks,
+    nextWeekPlans,
+    submission_date: toDateInputValue(editingReport?.submission_date),
+  };
+};
 
-    const description =
-      editingReport.description || "";
+/**
+ * Weekly report submission and editing form for Interns.
+ * Preserves exact description serialization ("Completed Tasks:\n...\n\nNext Week Plans:\n...").
+ */
+function ReportForm({ onSubmitReport, editingReport, onCancel }) {
+  const [report, setReport] = useState(() =>
+    buildInitialReport(editingReport)
+  );
+  const [submitting, setSubmitting] = useState(false);
 
-    const completedTasks =
-      description
-        .split("Next Week Plans:")[0]
-        ?.replace(
-          "Completed Tasks:",
-          ""
-        )
-        ?.trim() || "";
-
-    const nextWeekPlans =
-      description
-        .split("Next Week Plans:")[1]
-        ?.trim() || "";
-
-    setReport({
-      title:
-        editingReport.title || "",
-      week:
-  editingReport.week
-    ?.replace("Week ", "")
-    ?.trim() || "",
-      completedTasks,
-      nextWeekPlans,
-      submission_date:
-        editingReport.submission_date
-          ?.split("T")[0] || "",
-    });
-
-  }
-
-}, [editingReport]);
-
-  const handleChange = (e) => {
-    setReport({
-      ...report,
-      [e.target.name]: e.target.value,
-    });
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setReport((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
 
-    await addReport({
+    const payload = {
       week: `Week ${report.week}`,
-      title: report.title,
-      description:
-        `Completed Tasks:\n${report.completedTasks}\n\nNext Week Plans:\n${report.nextWeekPlans}`,
-    });
+      title: report.title.trim(),
+      description: `Completed Tasks:\n${report.completedTasks.trim()}\n\nNext Week Plans:\n${report.nextWeekPlans.trim()}`,
+      ...(editingReport
+        ? {
+            submission_date:
+              report.submission_date || getTodayDateString(),
+          }
+        : {}),
+    };
 
-    setReport({
-      title: "",
-      week: "",
-      completedTasks: "",
-      nextWeekPlans: "",
-    });
+    try {
+      await onSubmitReport(payload);
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  const inputClass =
+    "w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]";
 
   return (
-    <div className="bg-white p-6 rounded-2xl shadow mb-6">
-      <h2 className="text-xl font-semibold mb-4">
-        Weekly Report Submission
-      </h2>
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="report-title"
+            className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+          >
+            Report Title
+          </label>
+          <input
+            id="report-title"
+            type="text"
+            name="title"
+            placeholder="e.g., Sprint 2 API Integration"
+            value={report.title}
+            onChange={handleChange}
+            className={inputClass}
+            required
+          />
+        </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="grid grid-cols-1 md:grid-cols-2 gap-4"
-      >
-        <input
-          type="text"
-          name="title"
-          placeholder="Report Title"
-          value={report.title}
-          onChange={handleChange}
-          className="border p-3 rounded-xl"
-          required
-        />
+        <div>
+          <label
+            htmlFor="report-week"
+            className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+          >
+            Week Number
+          </label>
+          <input
+            id="report-week"
+            type="number"
+            min="1"
+            name="week"
+            placeholder="e.g., 1"
+            value={report.week}
+            onChange={handleChange}
+            className={inputClass}
+            required
+          />
+        </div>
+      </div>
 
-        <input
-          type="number"
-          name="week"
-          placeholder="Week Number"
-          value={report.week}
-          onChange={handleChange}
-          className="border p-3 rounded-xl"
-          required
-        />
-
+      <div>
+        <label
+          htmlFor="report-completed"
+          className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+        >
+          Completed Tasks
+        </label>
         <textarea
+          id="report-completed"
           name="completedTasks"
-          placeholder="Completed Tasks"
+          placeholder="Summarize tasks and milestones completed this week..."
           value={report.completedTasks}
           onChange={handleChange}
-          className="border p-3 rounded-lg md:col-span-2"
+          className={inputClass}
+          rows="4"
+          required
         />
+      </div>
 
+      <div>
+        <label
+          htmlFor="report-next-week"
+          className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+        >
+          Next Week Plans
+        </label>
         <textarea
+          id="report-next-week"
           name="nextWeekPlans"
-          placeholder="Next Week Plans"
+          placeholder="Outline planned tasks and goals for next week..."
           value={report.nextWeekPlans}
           onChange={handleChange}
-          className="border p-3 rounded-lg md:col-span-2"
+          className={inputClass}
+          rows="4"
+          required
         />
+      </div>
 
-        <button
-  type="submit"
-  className="
-    md:col-span-2
-    w-full
-    bg-blue-600
-    hover:bg-blue-700
-    text-white
-    py-4
-    rounded-xl
-    font-semibold
-    text-lg
-    shadow-md
-    hover:shadow-lg
-    transition-all
-    duration-300
-  "
->
-  {editingReport
-    ? "Update Report"
-    : "Submit Report"}
-</button>
-      </form>
-    </div>
+      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+        {onCancel && (
+          <Button
+            variant="outline"
+            onClick={onCancel}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" variant="primary" loading={submitting}>
+          {editingReport ? "Update Report" : "Submit Report"}
+        </Button>
+      </div>
+    </form>
   );
 }
 

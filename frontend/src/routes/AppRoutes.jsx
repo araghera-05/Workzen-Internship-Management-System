@@ -1,126 +1,122 @@
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-} from "react-router-dom";
+import { Suspense, lazy } from "react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import Login from "../pages/Login";
 import Register from "../pages/Register";
-import Dashboard from "../pages/Dashboard";
-import Profile from "../pages/Profile";
-import Tasks from "../pages/Tasks";
-import Reports from "../pages/Reports";
-import Attendance from "../pages/Attendance";
-import Feedback from "../pages/Feedback";
-import Progress from "../pages/Progress";
-
 import ProtectedRoute from "./ProtectedRoute";
+import RouteLoader from "../components/ui/RouteLoader";
+
+const Dashboard = lazy(() => import("../pages/Dashboard"));
+const Profile = lazy(() => import("../pages/Profile"));
+const Tasks = lazy(() => import("../pages/Tasks"));
+const Reports = lazy(() => import("../pages/Reports"));
+const Attendance = lazy(() => import("../pages/Attendance"));
+const Feedback = lazy(() => import("../pages/Feedback"));
+const Progress = lazy(() => import("../pages/Progress"));
+const WorkforceAnalytics = lazy(() => import("../pages/WorkforceAnalytics"));
+const EmployeeAttrition = lazy(() => import("../pages/EmployeeAttrition"));
 
 function AppRoutes() {
   return (
     <BrowserRouter>
-      <Routes>
+      <Suspense fallback={<RouteLoader />}>
+        <Routes>
+          {/* Public Auth Routes (eagerly loaded) */}
+          <Route path="/" element={<Login />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
 
-        {/* Auth Routes */}
+          {/* Dashboard */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
 
-        <Route
-          path="/"
-          element={<Login />}
-        />
+          {/* Profile */}
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
 
-        <Route
-          path="/login"
-          element={<Login />}
-        />
+          {/* Tasks */}
+          <Route
+            path="/tasks"
+            element={
+              <ProtectedRoute allowedRoles={["Mentor", "Intern"]}>
+                <Tasks />
+              </ProtectedRoute>
+            }
+          />
 
-        <Route
-          path="/register"
-          element={<Register />}
-        />
+          {/* Reports */}
+          <Route
+            path="/reports"
+            element={
+              <ProtectedRoute>
+                <Reports />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Dashboard */}
+          {/* Attendance */}
+          <Route
+            path="/attendance"
+            element={
+              <ProtectedRoute>
+                <Attendance />
+              </ProtectedRoute>
+            }
+          />
 
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
+          {/* Feedback */}
+          <Route
+            path="/feedback"
+            element={
+              <ProtectedRoute>
+                <Feedback />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Profile */}
+          {/* Progress */}
+          <Route
+            path="/progress"
+            element={
+              <ProtectedRoute>
+                <Progress />
+              </ProtectedRoute>
+            }
+          />
 
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <Profile />
-            </ProtectedRoute>
-          }
-        />
+          {/* Workforce Analytics (Mentor Only) */}
+          <Route
+            path="/workforce-analytics"
+            element={
+              <ProtectedRoute allowedRoles={["Mentor"]}>
+                <WorkforceAnalytics />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Tasks */}
-
-        <Route
-          path="/tasks"
-          element={
-            <ProtectedRoute
-              allowedRoles={[
-                "Mentor",
-                "Intern",
-              ]}
-            >
-              <Tasks />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Reports */}
-
-        <Route
-          path="/reports"
-          element={
-            <ProtectedRoute>
-              <Reports />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Attendance */}
-
-        <Route
-          path="/attendance"
-          element={
-            <ProtectedRoute>
-              <Attendance />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Feedback */}
-
-        <Route
-          path="/feedback"
-          element={
-            <ProtectedRoute>
-              <Feedback />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Progress */}
-
-        <Route
-          path="/progress"
-          element={
-            <ProtectedRoute>
-              <Progress />
-            </ProtectedRoute>
-          }
-        />
-
-      </Routes>
+          {/* Employee Attrition Intelligence (Mentor Only) */}
+          <Route
+            path="/employee-attrition"
+            element={
+              <ProtectedRoute allowedRoles={["Mentor"]}>
+                <EmployeeAttrition />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

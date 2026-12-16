@@ -1,390 +1,199 @@
-\# Internship Management System
+# Workzen — Internship Management & Workforce Intelligence Platform
 
+Workzen is a full-stack web platform built with React, Vite, Tailwind CSS v4, Node.js, Express, and PostgreSQL. It supports day-to-day internship operations (tasks, attendance, weekly reports, mentor feedback, and progress tracking) alongside two separate Mentor-only analytics modules: **Workforce Analytics** (live internship data) and **Employee Attrition Intelligence** (uploaded employee CSV/XLSX datasets).
 
+---
 
-A full-stack web application designed to simplify and manage the complete internship workflow for interns and mentors.
+## Key Features
 
+### Authentication & Theme System
+- JWT-based registration and login (`/login`, `/register`) supporting **Intern** and **Mentor** roles.
+- Automatic Bearer token attachment and `401` expired/invalid session handling in `frontend/src/services/authService.js` (clears session storage and redirects to `/login` while preserving UI theme preferences).
+- Light and Dark themes (`ThemeContext`) persisted in `localStorage` with pre-render initialization in `frontend/index.html`.
+- Responsive collapsible sidebar, sticky top navbar, reusable UI primitives (`frontend/src/components/ui/`), and `react-hot-toast` notifications.
 
+### Core Internship Workspace
+- **Role-Based Dashboards (`/dashboard`)**: KPI cards, charts (`recharts`), and activity summaries tailored to **Intern** and **Mentor** accounts.
+- **Tasks (`/tasks`)**: Create, assign (`Mentor`), update status/priority, search/filter, inspect details, and delete tasks.
+- **Attendance (`/attendance`)**: Log status (`Present`, `Absent`, `Half Day`, `Leave`) with optional check-in/check-out times, filter records, and review attendance rates.
+- **Weekly Reports (`/reports`)**: Submit, edit, view, filter, and delete weekly progress reports.
+- **Feedback (`/feedback`)**: Mentors submit, edit, and delete rated feedback for interns; interns view mentor evaluations and average ratings.
+- **Progress (`/progress`)**: Real-time internship progress overview for interns and per-intern selector for mentors.
+- **Profile (`/profile`)**: View and edit account and internship/mentor profile fields.
 
-The system provides a centralized platform for managing internship tasks, attendance, weekly reports, feedback, profile information, and overall internship progress.
+### Mentor-Only Intelligence Modules
+- **Workforce Analytics (`/workforce-analytics`)**: Read-only aggregation over Workzen internship PostgreSQL tables (`tasks`, `attendance`, `reports`, `feedbacks`, `users`) with `internId`, `from`, and `to` filters.
+- **Employee Attrition Intelligence (`/employee-attrition`)**: Secure CSV and Excel (`.xlsx`) upload, header normalization, content/ZIP safety validation, data quality & duplicate reporting, descriptive attrition charts, record preview (15 rows max per dataset response), and cascading dataset deletion.
 
+---
 
+## Workforce Analytics vs. Employee Attrition
 
-\---
+| Aspect | Workforce Analytics (`/workforce-analytics`) | Employee Attrition (`/employee-attrition`) |
+| --- | --- | --- |
+| **Data Source** | Live Workzen internship database (`users`, `tasks`, `attendance`, `reports`, `feedbacks`) | Mentor-uploaded employee CSV/XLSX datasets (`attrition_datasets`, `attrition_records`) |
+| **Endpoint(s)** | `GET /api/analytics/workforce` | `POST /api/attrition/upload`, `GET /api/attrition/datasets`, `GET /api/attrition/datasets/:id`, `DELETE /api/attrition/datasets/:id` |
+| **Access Scope** | Mentor role only (read-only across interns) | Mentor role only (strictly scoped per uploader via `uploaded_by = req.user.id`) |
+| **Isolation** | Never reads employee attrition tables | Completely isolated from internship records; never mixed with intern metrics |
 
+---
 
+## Technology Stack
 
-\## 📌 Project Overview
+### Frontend (`frontend/`)
+- **Framework & Build**: React 19 (`^19.2.6`), Vite 8 (`^8.0.12`), `@vitejs/plugin-react` (`^6.0.1`)
+- **Styling**: Tailwind CSS v4 (`^4.3.1`), `@tailwindcss/vite` (`^4.3.1`)
+- **Routing & State**: `react-router-dom` (`^7.18.0`), React Context (`AppContext`, `ThemeContext`)
+- **HTTP, Forms & Validation**: `axios`, `formik`, `yup`
+- **Charts, Icons & Notifications**: `recharts`, `react-icons`, `react-hot-toast`
 
+### Backend (`backend/`)
+- **Runtime & Web**: Node.js, Express (`^5.2.1`), `cors` (`^2.8.6`), `dotenv` (`^17.4.2`)
+- **Database**: PostgreSQL via `pg` (`^8.22.0`)
+- **Authentication**: `jsonwebtoken` (`^9.0.3`), `bcryptjs` (`^3.0.3`)
+- **Dataset Ingestion**: `multer` (`^2.5.0`), `csv-parse` (`^7.0.3`), `read-excel-file` (`^9.3.28`)
+- **Dev Tooling**: `nodemon` (`^3.1.14`)
 
+---
 
-Managing internships manually can involve multiple spreadsheets, documents, messages, and disconnected communication channels.
-
-
-
-The \*\*Internship Management System (IMS)\*\* provides a centralized web-based solution where interns and mentors can manage internship activities through role-based access.
-
-
-
-The system supports two primary users:
-
-
-
-\- \*\*Intern\*\*
-
-\- \*\*Mentor\*\*
-
-
-
-Each role receives appropriate access to the modules and actions relevant to them.
-
-
-
-\---
-
-
-
-\## ✨ Key Features
-
-
-
-\### 🔐 Authentication \& Authorization
-
-
-
-\- User registration and login
-
-\- JWT-based authentication
-
-\- Protected routes
-
-\- Role-based access control
-
-\- Secure environment-based configuration
-
-
-
-\### 📊 Dashboard
-
-
-
-\- Internship overview
-
-\- Attendance summary
-
-\- Internship progress
-
-\- Performance summary
-
-\- Recent tasks
-
-\- Recent reports
-
-
-
-\### ✅ Task Management
-
-
-
-\- Create and manage internship tasks
-
-\- Task assignment
-
-\- Task status tracking
-
-\- Priority indicators
-
-\- Search and filtering
-
-\- Role-based task access
-
-
-
-\### 📅 Attendance Management
-
-
-
-\- Mentor can mark attendance
-
-\- Intern can view attendance
-
-\- Attendance records displayed in a structured table
-
-\- Attendance visualization on dashboard
-
-
-
-\### 📝 Weekly Reports
-
-
-
-\- Intern can submit weekly internship reports
-
-\- Edit and delete submitted reports
-
-\- Mentor can review submitted reports
-
-\- Week-wise report management
-
-
-
-\### 💬 Feedback Management
-
-
-
-\- Feedback submission
-
-\- Feedback viewing
-
-\- Role-based feedback access
-
-\- Structured feedback management
-
-
-
-\### 📈 Progress Tracking
-
-
-
-\- Internship progress monitoring
-
-\- Week-wise progress
-
-\- Progress visualization
-
-\- Dashboard progress indicators
-
-
-
-\### 👤 Profile Management
-
-
-
-\- Personal information
-
-\- College and department
-
-\- Internship details
-
-\- Skills
-
-\- Contact information
-
-\- Intern ID and role
-
-
-
-\---
-
-
-
-\## 👥 User Roles
-
-
-
-\### Intern
-
-
-
-Interns can:
-
-
-
-\- View dashboard
-
-\- View assigned tasks
-
-\- Manage task progress
-
-\- View attendance
-
-\- Submit weekly reports
-
-\- Manage submitted reports
-
-\- View internship progress
-
-\- Submit/view feedback
-
-\- Manage profile information
-
-
-
-\### Mentor
-
-
-
-Mentors can:
-
-
-
-\- View dashboard
-
-\- Assign and manage tasks
-
-\- Mark intern attendance
-
-\- Review weekly reports
-
-\- View intern progress
-
-\- Manage feedback-related activities
-
-\- Manage mentor profile
-
-
-
-\---
-
-
-
-\## 🛠️ Technology Stack
-
-
-
-\### Frontend
-
-
-
-\- React
-
-\- JavaScript / JSX
-
-\- Vite
-
-\- Tailwind CSS
-
-\- React Router
-
-\- Formik
-
-\- Yup
-
-\- Axios
-
-\- Recharts
-
-\- React Icons
-
-\- React Toastify
-
-
-
-\### Backend
-
-
-
-\- Node.js
-
-\- Express.js
-
-\- JWT
-
-\- bcrypt
-
-\- PostgreSQL
-
-\- pg
-
-\- CORS
-
-\- dotenv
-
-
-
-\### Database
-
-
-
-\- PostgreSQL
-
-
-
-\### Development Tools
-
-
-
-\- Visual Studio Code
-
-\- Git
-
-\- GitHub
-
-\- Postman / Thunder Client
-
-
-
-\---
-
-
-
-\## 🏗️ Project Architecture
-
-
+## Project Structure
 
 ```text
-
 Internship-Management-System/
-
-│
-
 ├── backend/
-
-│   ├── config/
-
-│   │   └── db.js
-
-│   ├── controllers/
-
-│   ├── middleware/
-
-│   ├── models/
-
-│   ├── routes/
-
-│   ├── utils/
-
-│   ├── .env.example
-
-│   ├── package.json
-
-│   └── server.js
-
-│
-
+│   ├── config/          # PostgreSQL connection pool (db.js)
+│   ├── controllers/     # Route handlers (auth, dashboard, tasks, attendance, reports, feedback, progress, analytics, attrition, profile, users)
+│   ├── middleware/      # JWT authMiddleware & attritionUploadMiddleware
+│   ├── migrations/      # 001_create_attrition_tables.sql
+│   ├── routes/          # Express route definitions
+│   ├── utils/           # attritionParser.js (CSV & XLSX security + validation)
+│   ├── .env.example     # Environment variable template
+│   └── server.js        # Express application entry point
 ├── frontend/
-
-│   ├── public/
-
 │   ├── src/
+│   │   ├── components/  # Sidebar, Navbar, ui primitives, analytics charts, attrition upload/analytics, task/report/attendance components
+│   │   ├── context/     # AppContext, ThemeContext
+│   │   ├── layouts/     # DashboardLayout
+│   │   ├── pages/       # Login, Register, Dashboard, Tasks, Attendance, Reports, Feedback, Progress, Profile, WorkforceAnalytics, EmployeeAttrition
+│   │   ├── routes/      # AppRoutes & ProtectedRoute
+│   │   ├── services/    # authService.js (centralized apiClient + endpoints)
+│   │   └── styles/      # global.css (Tailwind v4 + Light/Dark CSS variables)
+│   └── index.html       # Font & initial theme script
+└── ims_backup.sql       # PostgreSQL schema & baseline database backup
+```
 
-│   │   ├── components/
+---
 
-│   │   ├── context/
+## Setup & Installation
 
-│   │   ├── layouts/
+### 1. Prerequisites
+- Node.js (v18+ or v20+/v22 LTS recommended)
+- PostgreSQL (v14+ recommended)
 
-│   │   ├── pages/
+### 2. PostgreSQL Database Setup
 
-│   │   ├── routes/
+1. Create a PostgreSQL database (for example, `ims_db`):
+   ```sql
+   CREATE DATABASE ims_db;
+   ```
+2. Restore the base internship schema from `ims_backup.sql`:
+   ```bash
+   psql -U <your_db_user> -d <your_db_name> -f ims_backup.sql
+   ```
+3. Run the Employee Attrition Intelligence migration (`backend/migrations/001_create_attrition_tables.sql`):
+   ```bash
+   psql -U <your_db_user> -d <your_db_name> -f backend/migrations/001_create_attrition_tables.sql
+   ```
+   This creates `attrition_datasets` and `attrition_records` with foreign keys (`ON DELETE CASCADE`), constraints, and indexes without modifying any existing internship tables.
 
-│   │   ├── services/
+### 3. Environment Variables
 
-│   │   ├── styles/
+Create `backend/.env` based on `backend/.env.example`. Do **not** commit `.env` or real secrets.
 
-│   │   ├── App.jsx
+**Backend (`backend/.env`):**
+- `PORT` — HTTP port for the Express server (default `5000`)
+- `DB_USER` — PostgreSQL username
+- `DB_HOST` — PostgreSQL host (e.g., `localhost`)
+- `DB_NAME` — PostgreSQL database name
+- `DB_PASSWORD` — PostgreSQL password
+- `DB_PORT` — PostgreSQL port (default `5432`)
+- `JWT_SECRET` — Secret key used to sign and verify JWT tokens
 
-│   │   └── main.jsx
+**Frontend (`frontend/.env`, optional):**
+- `VITE_API_URL` — Backend API base URL (defaults to `http://localhost:5000/api` in `frontend/src/services/authService.js`)
 
-│   ├── package.json
+### 4. Install Dependencies & Run
 
-│   └── vite.config.js
+#### Backend
+```bash
+cd backend
+npm install
+npm run dev     # Development with nodemon
+# or
+npm start       # Run node server.js
+```
 
-│
+#### Frontend
+```bash
+cd frontend
+npm install
+npm run dev     # Vite dev server (typically http://localhost:5173)
+```
 
-├── .gitignore
+#### Frontend Lint & Production Build
+```bash
+cd frontend
+npm run lint
+npm run build
+```
 
-├── package.json
+---
 
-└── package-lock.json
+## Roles & Access Control
 
+Workzen defines two roles: **`Intern`** and **`Mentor`** (there is no `Admin` role).
+
+| Feature / Route | Intern | Mentor |
+| --- | --- | --- |
+| `/dashboard`, `/profile`, `/progress` | Own summary & data | Overview across interns & selector |
+| `/tasks` | View assigned tasks & update progress | Create, assign, edit, and delete tasks |
+| `/attendance` | View & log own attendance | View interns' attendance, log, and delete records |
+| `/reports` | Create, view, edit, and delete own reports | View weekly reports submitted by interns |
+| `/feedback` | View feedback received | Submit, edit, view, and delete feedback for interns |
+| `/workforce-analytics` | Blocked (`ProtectedRoute` + HTTP `403`) | Full read-only internship analytics |
+| `/employee-attrition` | Blocked (`ProtectedRoute` + HTTP `403`) | Upload, analyze, and delete own datasets |
+
+---
+
+## Employee Attrition Dataset Requirements
+
+Uploaded files in **Employee Attrition Intelligence (`/employee-attrition`)** are processed in memory (`multer.memoryStorage()`), validated before database insertion, and stored transactionally in PostgreSQL (`attrition_datasets` + `attrition_records`).
+
+- **Supported Formats**: `.csv` and `.xlsx` (OOXML Excel). Legacy `.xls` is not supported.
+- **Limits**:
+  - Maximum file size: **5 MB** (`5,242,880` bytes)
+  - Maximum data rows: **10,000** rows per upload
+  - XLSX archive safety caps in `backend/utils/attritionParser.js`: max **200** ZIP entries, **25 MB** total uncompressed bytes, and **20 MB** single XML entry size; formulas starting with `=`, `+`, `@`, or non-numeric `-` are rejected.
+- **Required Columns** (headers are normalized case-insensitively with punctuation/spaces stripped):
+  - `Attrition` — allowed values: `Yes`/`No` (case-insensitive), `True`/`False`, `1`/`0`, or `Y`/`N` (normalized to `'Yes'` / `'No'`).
+  - `Department` (alias: `Dept`) — non-empty string.
+- **Supported Optional Columns**:
+  - Employee Reference: `EmployeeNumber`, `EmployeeID`, `EmpID`, `EmpNumber`
+  - Job Role: `JobRole`, `Role`, `Designation`, `Position`
+  - Age: `Age` (integer `14`–`100`)
+  - Years at Company / Tenure: `YearsAtCompany`, `TotalWorkingYears`, `Experience`, `Tenure`, `YearsExperience` (non-negative numeric)
+  - Job Satisfaction: `JobSatisfaction`, `Satisfaction` (numeric `1`–`5`)
+  - Work-Life Balance: `WorkLifeBalance`, `WLB` (numeric `1`–`5`)
+  - Monthly Income: `MonthlyIncome`, `Income`, `Salary` (non-negative numeric)
+  - OverTime: `OverTime` (`Yes`/`No`, `True`/`False`, `1`/`0`, `Y`/`N`)
+- **Ambiguous Header & Duplicate Rules**:
+  - Uploads containing multiple columns resolving to the same canonical field (for example, both `Department` and `Dept`) are rejected.
+  - Duplicate Employee IDs and identical rows are preserved, counted (extra occurrences + affected row numbers), warned about in the UI, and disclosed as included in descriptive analytics calculations.
+
+---
+
+## Known Limitations
+
+1. **Authentication Session Storage**: JWT tokens are stored in `localStorage` under `token`; existing registration and login flows intentionally contain no email verification, OAuth, or forgot-password recovery endpoints.
+2. **Backend `npm audit` DevDependency Notice**: `nodemon` (`^3.1.14`) retains 2 moderate advisories via `minimatch@10.2.6`; resolving them via `npm audit fix --force` would force a breaking `nodemon` downgrade (`nodemon@3.1.11`), whereas production runtime dependencies (`npm audit --omit=dev`) have 0 reported advisories.
+3. **Descriptive Analytics Only**: Employee Attrition Intelligence provides descriptive validation and visualizations only; machine learning attrition prediction is not implemented.

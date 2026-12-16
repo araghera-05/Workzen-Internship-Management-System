@@ -1,251 +1,224 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { getInterns } from "../../services/authService";
+import { getTodayDateString, toDateInputValue } from "../../utils/dateUtils";
+import { Button } from "../ui";
 
-function TaskForm({
-  addTask,
-  updateTask,
-  editingTask,
-}) {
-  const role =
-    localStorage.getItem("role");
+const buildInitialTask = (editingTask) => ({
+  title: editingTask?.title || "",
+  description: editingTask?.description || "",
+  priority: editingTask?.priority || "",
+  status: editingTask?.status || "",
+  dueDate: toDateInputValue(editingTask?.end_date),
+  assigned_to: editingTask?.assigned_to ? String(editingTask.assigned_to) : "",
+});
 
-  const [interns, setInterns] =
-    useState([]);
-
-console.log("Interns:", interns);
-
-  const [task, setTask] = useState({
-    title: "",
-    description: "",
-    priority: "",
-    status: "",
-    dueDate: "",
-    assigned_to: "",
-  });
+/**
+ * Mentor task creation and editing form.
+ * Remount via key={editingTask?.id || "new"} when switching between create and edit modes.
+ */
+function TaskForm({ addTask, updateTask, editingTask, onCancel }) {
+  const role = localStorage.getItem("role");
+  const [interns, setInterns] = useState([]);
+  const [task, setTask] = useState(() => buildInitialTask(editingTask));
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const fetchInterns = async () => {
-      try {
-        const data =
-          await getInterns();
+    if (role !== "Mentor") return;
+    let isCancelled = false;
 
-        setInterns(data);
-      } catch (error) {
-        console.log(error);
-      }
+    getInterns()
+      .then((data) => {
+        if (!isCancelled && Array.isArray(data)) {
+          setInterns(data);
+        }
+      })
+      .catch(() => {
+        // Handled silently; select falls back to empty list
+      });
+
+    return () => {
+      isCancelled = true;
     };
-
-    if (role === "Mentor") {
-      fetchInterns();
-    }
   }, [role]);
 
-  useEffect(() => {
-    if (editingTask) {
-      setTask({
-        title:
-          editingTask.title || "",
-
-        description:
-          editingTask.description ||
-          "",
-
-        priority:
-          editingTask.priority || "",
-
-        status:
-          editingTask.status || "",
-
-        dueDate:
-          editingTask.end_date?.split(
-            "T"
-          )[0] || "",
-
-        assigned_to:
-          editingTask.assigned_to ||
-          "",
-      });
-    }
-  }, [editingTask]);
-
-  const handleChange = (e) => {
-    setTask({
-      ...task,
-      [e.target.name]:
-        e.target.value,
-    });
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setTask((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
 
     const taskData = {
-      title: task.title,
-      description:
-        task.description,
+      title: task.title.trim(),
+      description: task.description.trim(),
       priority: task.priority,
       status: task.status,
-      start_date: new Date()
-        .toISOString()
-        .split("T")[0],
+      start_date:
+        toDateInputValue(editingTask?.start_date) || getTodayDateString(),
       end_date: task.dueDate,
-      assigned_to:
-        task.assigned_to,
+      assigned_to: task.assigned_to,
     };
 
-    if (editingTask) {
-      await updateTask(
-        editingTask.id,
-        taskData
-      );
-    } else {
-      await addTask(taskData);
+    try {
+      if (editingTask) {
+        await updateTask(editingTask.id, taskData);
+      } else {
+        await addTask(taskData);
+      }
+    } finally {
+      setSubmitting(false);
     }
-
-    setTask({
-      title: "",
-      description: "",
-      priority: "",
-      status: "",
-      dueDate: "",
-      assigned_to: "",
-    });
   };
 
-  return (
-    <div className="bg-white p-6 rounded-xl shadow mb-6">
-      <h2 className="text-xl font-semibold mb-4">
-        {editingTask
-          ? "Edit Task"
-          : "Add New Task"}
-      </h2>
+  const inputClass =
+    "w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]";
 
-      <form
-        onSubmit={handleSubmit}
-        className="grid grid-cols-1 md:grid-cols-2 gap-4"
-      >
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label
+          htmlFor="task-title"
+          className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+        >
+          Task Title
+        </label>
         <input
+          id="task-title"
           type="text"
           name="title"
-          placeholder="Task Title"
+          placeholder="e.g., Implement API pagination"
           value={task.title}
           onChange={handleChange}
-          className="border p-3 rounded-lg"
+          className={inputClass}
           required
         />
+      </div>
 
-        <input
-          type="date"
-          name="dueDate"
-          value={task.dueDate}
-          onChange={handleChange}
-          className="border p-3 rounded-lg"
-          required
-        />
-
-        <select
-          name="priority"
-          value={task.priority}
-          onChange={handleChange}
-          className="border p-3 rounded-lg"
-          required
-        >
-          <option value="">
-            Select Priority
-          </option>
-          <option value="Low">
-            Low
-          </option>
-          <option value="Medium">
-            Medium
-          </option>
-          <option value="High">
-            High
-          </option>
-        </select>
-
-        <select
-          name="status"
-          value={task.status}
-          onChange={handleChange}
-          className="border p-3 rounded-lg"
-          required
-        >
-          <option value="">
-            Select Status
-          </option>
-          <option value="Pending">
-            Pending
-          </option>
-          <option value="In Progress">
-            In Progress
-          </option>
-          <option value="Completed">
-            Completed
-          </option>
-        </select>
-
-        {role === "Mentor" && (
-          <select
-            name="assigned_to"
-            value={task.assigned_to}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="task-due-date"
+            className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+          >
+            Due Date
+          </label>
+          <input
+            id="task-due-date"
+            type="date"
+            name="dueDate"
+            value={task.dueDate}
             onChange={handleChange}
-            className="border p-3 rounded-lg md:col-span-2"
+            className={inputClass}
+            required
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="task-priority"
+            className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+          >
+            Priority
+          </label>
+          <select
+            id="task-priority"
+            name="priority"
+            value={task.priority}
+            onChange={handleChange}
+            className={inputClass}
             required
           >
-            <option value="">
-              Assign Task To Intern
-            </option>
+            <option value="">Select Priority</option>
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+          </select>
+        </div>
 
-            {interns.map(
-              (intern) => (
-                <option
-                  key={intern.id}
-                  value={intern.id}
-                >
+        <div>
+          <label
+            htmlFor="task-status"
+            className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+          >
+            Status
+          </label>
+          <select
+            id="task-status"
+            name="status"
+            value={task.status}
+            onChange={handleChange}
+            className={inputClass}
+            required
+          >
+            <option value="">Select Status</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+
+        {role === "Mentor" && (
+          <div>
+            <label
+              htmlFor="task-assignee"
+              className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+            >
+              Assign To Intern
+            </label>
+            <select
+              id="task-assignee"
+              name="assigned_to"
+              value={task.assigned_to}
+              onChange={handleChange}
+              className={inputClass}
+              required
+            >
+              <option value="">Select Intern</option>
+              {interns.map((intern) => (
+                <option key={intern.id} value={intern.id}>
                   {intern.full_name}
                 </option>
-              )
-            )}
-          </select>
+              ))}
+            </select>
+          </div>
         )}
+      </div>
 
+      <div>
+        <label
+          htmlFor="task-description"
+          className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+        >
+          Description
+        </label>
         <textarea
+          id="task-description"
           name="description"
-          placeholder="Task Description"
+          placeholder="Add acceptance criteria, references, or notes..."
           value={task.description}
           onChange={handleChange}
-          className="border p-3 rounded-lg md:col-span-2"
+          className={inputClass}
           rows="4"
         />
+      </div>
 
-        <button
-          type="submit"
-          className="
-md:col-span-2
-w-full
-bg-gradient-to-r
-from-blue-600
-to-indigo-600
-hover:from-blue-700
-hover:to-indigo-700
-text-white
-py-4
-rounded-xl
-font-semibold
-text-lg
-shadow-md
-hover:shadow-xl
-transition-all
-duration-300
-"
-        >
-          {editingTask
-            ? "Update Task"
-            : "Add Task"}
-        </button>
-      </form>
-    </div>
+      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+        {onCancel && (
+          <Button
+            variant="outline"
+            onClick={onCancel}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" variant="primary" loading={submitting}>
+          {editingTask ? "Save Changes" : "Create Task"}
+        </Button>
+      </div>
+    </form>
   );
 }
 
