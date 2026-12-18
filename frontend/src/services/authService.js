@@ -1,7 +1,18 @@
 import axios from "axios";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const normalizeApiBaseUrl = () => {
+  const configured = (import.meta.env.VITE_API_URL || "").trim();
+  const fallback = import.meta.env.DEV ? "http://localhost:5000/api" : "";
+  const rawUrl = (configured || fallback).replace(/\/+$/, "");
+
+  if (!rawUrl) {
+    return "";
+  }
+
+  return rawUrl.endsWith("/api") ? rawUrl : `${rawUrl}/api`;
+};
+
+const API_BASE_URL = normalizeApiBaseUrl();
 
 const AUTH_PUBLIC_PATHS = new Set(["/", "/login", "/register"]);
 

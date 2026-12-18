@@ -52,7 +52,7 @@ const updateProfile = async (req, res) => {
         full_name = $1,
         email = $2
       WHERE id = $3
-      RETURNING *
+      RETURNING id, full_name, email, role
       `,
       [full_name, email, userId]
     );
